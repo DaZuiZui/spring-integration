@@ -26,6 +26,7 @@ import org.springframework.messaging.MessageHeaders;
  * @author Oleg Zhurakousky
  * @author Gary Russell
  * @author Artem Bilan
+ * @author DaZuiZui
  */
 public class PriorityChannel extends QueueChannel {
 
@@ -130,9 +131,14 @@ public class PriorityChannel extends QueueChannel {
 			if (!this.useMessageStore) {
 				message = ((MessageWrapper) message).getRootMessage();
 			}
-			this.upperBound.release();
+			releaseCapacity(1);
 		}
 		return message;
+	}
+
+	@Override
+	void releaseCapacity(int count) {
+		this.upperBound.release(count);
 	}
 
 	private static final class SequenceFallbackComparator implements Comparator<Message<?>> {

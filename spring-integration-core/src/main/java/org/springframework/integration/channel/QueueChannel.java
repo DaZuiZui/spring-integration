@@ -32,6 +32,7 @@ import org.springframework.util.Assert;
  * @author Oleg Zhurakousky
  * @author Gary Russell
  * @author Artem Bilan
+ * @author DaZuiZui
  */
 public class QueueChannel extends AbstractPollableChannel implements QueueChannelOperations {
 
@@ -188,6 +189,7 @@ public class QueueChannel extends AbstractPollableChannel implements QueueChanne
 				clearedMessages.add(message);
 			}
 		}
+		releaseCapacity(clearedMessages.size());
 		return clearedMessages;
 	}
 
@@ -201,10 +203,15 @@ public class QueueChannel extends AbstractPollableChannel implements QueueChanne
 		for (Object o : array) {
 			Message<?> message = (Message<?>) o;
 			if (!selector.accept(message) && this.queue.remove(message)) {
+				releaseCapacity(1);
 				purgedMessages.add(message);
 			}
 		}
 		return purgedMessages;
+	}
+
+	void releaseCapacity(int count) {
+		// The queue itself manages capacity by default.
 	}
 
 	@Override

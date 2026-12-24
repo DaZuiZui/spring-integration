@@ -24,6 +24,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * @author Mark Fisher
  * @author Gary Russell
  * @author Artem Bilan
+ * @author DaZuiZui
  */
 public class PriorityChannelTests {
 
@@ -36,6 +37,41 @@ public class PriorityChannelTests {
 		assertThat(channel.send(new GenericMessage<>("test4"), 0)).isFalse();
 		channel.receive(0);
 		assertThat(channel.send(new GenericMessage<>("test5"))).isTrue();
+	}
+
+	@Test
+	void clearRestoresCapacity() {
+		PriorityChannel channel = new PriorityChannel(2);
+		channel.send(new GenericMessage<>("first"), 0);
+		channel.send(new GenericMessage<>("second"), 0);
+
+		assertThat(channel.clear()).hasSize(2);
+		assertThat(channel.getRemainingCapacity()).isEqualTo(2);
+		assertThat(channel.send(new GenericMessage<>("replacement"), 0)).isTrue();
+	}
+
+	@Test
+	void purgeRestoresCapacityOnlyForRemovedMessages() {
+		PriorityChannel channel = new PriorityChannel(2);
+		channel.send(new GenericMessage<>("keep"), 0);
+		channel.send(new GenericMessage<>("remove"), 0);
+
+		assertThat(channel.purge(message -> "keep".equals(message.getPayload()))).hasSize(1);
+		assertThat(channel.getRemainingCapacity()).isOne();
+		assertThat(channel.send(new GenericMessage<>("replacement"), 0)).isTrue();
+		assertThat(channel.send(new GenericMessage<>("extra"), 0)).isFalse();
+		assertThat(channel.receive(0).getPayload()).isEqualTo("keep");
+	}
+
+	@Test
+	void purgeWithNullSelectorRestoresCapacityOnce() {
+		PriorityChannel channel = new PriorityChannel(1);
+		channel.send(new GenericMessage<>("first"), 0);
+
+		assertThat(channel.purge(null)).hasSize(1);
+		assertThat(channel.getRemainingCapacity()).isOne();
+		assertThat(channel.send(new GenericMessage<>("replacement"), 0)).isTrue();
+		assertThat(channel.send(new GenericMessage<>("extra"), 0)).isFalse();
 	}
 
 	@Test
